@@ -1,0 +1,14 @@
+[project]
+name = "teps-platform"
+version = "0.0.1"
+requires-python = ">=3.12"
+dependencies = ["jsonschema>=4.23", "referencing>=0.35"]
+
+[dependency-groups]
+dev = ["pytest>=8", "httpx>=0.28"]
+# HTTP API (backend/api.py). Install only where the API runs or its tests run.
+backend = ["fastapi>=0.115", "python-multipart>=0.0.20", "uvicorn>=0.32"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

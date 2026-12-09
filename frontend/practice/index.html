@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TEPS 문항 연습</title>
+<style>
+  /* B25: one light theme for all pages (practice, records, vocabulary). Text contrast on --bg/--card >= 7:1 for --fg
+     and >= 4.5:1 for --muted and the status colours. */
+  :root { color-scheme:light; --fg:#1f2328; --muted:#4f5661; --bg:#f6f4ee; --card:#ffffff; --line:#d5d1c6;
+    --strong:#b9b3a5; --ok:#17703a; --warn:#8a5300; --bad:#b42318; --chip:#eeebe3; --sel:#e2ebfa; --accent:#1d5fbf;
+    --accent-fg:#ffffff; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.65 system-ui, "Malgun Gothic", sans-serif; }
+  main { max-width:880px; margin:0 auto; padding:20px 16px 48px; }
+  header { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:8px; }
+  h1 { font-size:21px; margin:0; }
+  .progress { color:var(--muted); font-size:14px; }
+  .notice { margin:12px 0 0; padding:8px 12px; background:var(--card); border:1px solid var(--line); border-left:5px solid var(--warn); border-radius:8px; font-size:14px; }
+  .passage { margin:16px 0; padding:16px 18px; background:var(--card); border:1px solid var(--line); border-radius:10px; white-space:pre-wrap; font-size:17px; line-height:1.8; }
+  .stem { font-weight:650; font-size:17px; margin:14px 0 10px; white-space:pre-wrap; }
+  .blank { letter-spacing:0; color:var(--fg); }
+  .opts { display:grid; gap:8px; }
+  .opt { display:flex; gap:10px; align-items:flex-start; padding:11px 14px; background:var(--card); border:1px solid var(--line); border-radius:10px; cursor:pointer; font-size:17px; }
+  .opt:hover { border-color:var(--strong); }
+  .opt input { margin-top:7px; }
+  .opt.chosen { background:var(--sel); border-color:var(--accent); }
+  .opt .label { font-weight:650; min-width:1.8em; }
+  .opt .text { white-space:pre-wrap; }
+  .bar { display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; }
+  button { font:inherit; padding:7px 16px; border-radius:8px; border:1px solid var(--strong); background:var(--card); color:var(--fg); cursor:pointer; }
+  button:hover:not(:disabled) { background:var(--chip); }
+  button.primary { background:var(--accent); border-color:var(--accent); color:var(--accent-fg); font-weight:600; }
+  button.primary:hover:not(:disabled) { background:#174f9f; }
+  button:disabled { opacity:.45; cursor:default; }
+  .result { margin-top:12px; font-weight:650; min-height:1.6em; }
+  .result.ok { color:var(--ok); } .result.bad { color:var(--bad); } .result.pending { color:var(--muted); }
+  .help { margin-top:6px; font-size:14px; color:var(--muted); }
+  .help summary { cursor:pointer; color:var(--accent); }
+  .help p { margin:6px 0 0; }
+  .summary { margin-top:24px; padding:10px 14px; background:var(--card); border:1px solid var(--line); border-radius:10px; font-size:14px; }
+  .error { color:var(--bad); }
+  .startpanel { margin-top:16px; padding:14px 16px; background:var(--card); border:1px solid var(--line); border-radius:10px; }
+  .startpanel h2 { font-size:17px; margin:0 0 8px; } .startpanel select { font:inherit; padding:4px; }
+  .muted { color:var(--muted); font-size:14px; }
+  .modebar { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-top:10px; font-size:14px; color:var(--muted); }
+  .tag, .badge { display:inline-block; padding:1px 9px; border-radius:10px; background:var(--chip); font-size:13px; font-weight:600; }
+  .tag { margin-top:8px; margin-right:6px; }
+  .prov { color:var(--warn); } .badge.ok { color:var(--ok); } .badge.bad { color:var(--bad); }
+  .badge { margin-left:6px; }
+  a { color:var(--accent); }
+  .analysis { margin-top:14px; padding:14px 16px; background:var(--card); border:1px solid var(--line); border-left:5px solid var(--bad); border-radius:10px; font-size:15px; }
+  .analysis h2 { font-size:17px; margin:0 0 8px; }
+  .analysis h3 { font-size:15px; margin:14px 0 4px; }
+  .analysis .pair { display:grid; gap:6px; }
+  .analysis ul { margin:4px 0 0; padding-left:20px; }
+  .analysis q { font-style:italic; }
+  .analysis details { margin-top:10px; } .analysis summary { cursor:pointer; color:var(--accent); }
+  .aiopt { padding:9px 12px; border:1px solid var(--line); border-radius:8px; }
+  .aiopt.cand { border-left:4px solid var(--ok); } .aiopt.mine { background:var(--sel); }
+  .aiopt p { margin:4px 0; }
+  .vocab { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:14px; font-size:14px; }
+  .vocab input { font:inherit; padding:5px 9px; border:1px solid var(--strong); border-radius:8px; background:var(--card); color:var(--fg); }
+  .reasonlist { display:grid; gap:4px; margin:6px 0; }
+  .noteform { display:grid; gap:6px; margin-top:10px; padding:10px; border:1px dashed var(--strong); border-radius:8px; }
+  .noteform textarea, .noteform select { font:inherit; padding:6px; border:1px solid var(--strong); border-radius:6px; background:var(--card); color:var(--fg); }
+  .noteform button { justify-self:start; }
+  /* B24: question text cannot be selected, long-pressed or dragged; words are tapped instead (see app.js). */
+  .protect { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+  .protect input, .protect textarea, .protect select { -webkit-user-select:text; user-select:text; -webkit-touch-callout:default; }
+  .w { border-radius:3px; }
+  .passage .w, .stem .w, .opts.pick .w { cursor:pointer; }
+  .passage .w:hover, .stem .w:hover, .opts.pick .w:hover { background:var(--chip); }
+  .w.picked { background:var(--sel); outline:1px solid var(--accent); }
+  .pickopt { display:inline-block; margin-top:6px; font-size:13px; color:var(--muted); }
+  @media (max-width:480px) { main { padding:12px 10px 40px; } .passage { padding:12px 13px; } .bar button { flex:1 1 auto; }
+    .vocab input { flex:1 1 100%; } }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>TEPS 문항 연습</h1>
+    <span class="progress" id="progress">불러오는 중…</span>
+  </header>
+  <div class="modebar"><span id="modeName">검증된 정답만 채점</span><a id="modeLink" href="/practice?mode=provisional">잠정 정답으로 채점하기</a></div>
+  <div class="modebar"><span id="records">풀이 기록 확인 중…</span><a href="/records">풀이 기록·오답 노트</a></div>
+  <p class="notice" id="sessionKind" hidden></p>
+  <p class="notice" id="notice" hidden>정답이 아직 검토되지 않아 채점하지 않습니다.</p>
+  <p class="error" id="error" hidden></p>
+  <section class="startpanel" id="startPanel" hidden>
+    <h2>새 연습 회차</h2>
+    <p id="startInfo">불러오는 중…</p>
+    <div id="startForm" class="bar"><label for="count">문항 수</label><select id="count"></select>
+      <button type="button" class="primary" id="start">아직 풀지 않은 문항으로 시작</button></div>
+    <p class="muted" id="startDone" hidden>채점할 수 있는 문항을 모두 풀어 새 연습 회차를 시작할 수 없습니다.
+      <a href="/records">오답 노트에서 다시 풀기</a> · <a id="allLink" href="/practice?all=1">전체 문항 자유 연습</a></p>
+    <p class="muted">문항은 무작위로 정해지고 새로고침해도 바뀌지 않습니다. 푼 문항은 풀이 기록의 "다시 풀기"로 다시 풀 수 있습니다.</p>
+  </section>
+  <section id="question" hidden>
+    <div class="passage protect" id="passage"></div>
+    <div class="stem protect" id="stem"></div>
+    <span class="tag prov" id="provTag" hidden>잠정 정답</span>
+    <span class="tag" id="reviewTag" hidden>검토가 필요한 문항</span>
+    <div class="opts protect" id="options" role="radiogroup" aria-labelledby="stem"></div>
+    <label class="pickopt"><input type="checkbox" id="pickInOptions"> 선택지에서 단어 고르기 (켜면 탭해도 답이 바뀌지 않음)</label>
+    <div class="bar">
+      <button type="button" id="prev">이전</button>
+      <button type="button" class="primary" id="check" disabled>답 확인</button>
+      <button type="button" id="next">다음</button>
+    </div>
+    <div class="result" id="result" aria-live="polite"></div>
+    <details class="help" id="provHelp" hidden>
+      <summary id="helpTitle">잠정 정답이란?</summary>
+      <p id="helpProv">DOCX 파일에 표시된 정답을 기준으로 채점한 결과입니다 (DOCX 표시 기준 · 정답 독립 검증 전).
+        사람이 따로 검증한 정답이 아니어서 틀릴 수 있고, 검증된 정답 채점과는 따로 셉니다.</p>
+      <p id="helpAi">"AI 분석 · 검토 전"은 미리 만든 AI 설명으로, 사람이 아직 검토하지 않았습니다. 근거 문장이 문항에 실제로
+        있는지만 자동으로 확인했습니다. 함정·유형은 확정 진단이 아닙니다.</p>
+    </details>
+    <div class="vocab" id="vocab">
+      <input id="vocabWord" maxlength="40" placeholder="단어 (지문의 단어를 탭하거나 직접 입력)" aria-label="단어장에 추가할 단어">
+      <input id="vocabNote" maxlength="300" placeholder="내 메모 (선택)" aria-label="단어 메모">
+      <button type="button" id="vocabAdd">단어장에 추가</button>
+      <a href="/vocabulary">단어장 보기</a>
+      <span class="muted" id="vocabMsg"></span>
+    </div>
+    <button type="button" id="analyse" hidden>오답 분석 보기</button>
+    <section class="analysis protect" id="analysis" hidden aria-live="polite"></section>
+  </section>
+  <div class="summary" id="summary" hidden></div>
+</main>
+<script src="/practice/app.js"></script>
+</body>
+</html>

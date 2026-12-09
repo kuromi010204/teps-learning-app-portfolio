@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://teps.local/schemas/reading_passage.schema.json",
+  "title": "Reading passage",
+  "description": "Shared by one or more reading questions. Selection never operates on passages; questions are selected individually and reference this record.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "kind", "passage_id", "format", "text", "review"],
+  "properties": {
+    "schema_version": { "const": "2.1" },
+    "kind": { "const": "reading_passage" },
+    "synthetic": { "type": "boolean", "description": "true only for invented test fixtures." },
+    "passage_id": { "$ref": "common.schema.json#/$defs/passageId" },
+    "format": { "enum": ["prose", "dialogue", "letter", "notice", "advertisement", "news", "academic", "other"] },
+    "title": { "type": "string" },
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Exact text (NFC). Blanks as [[BLANK]]; labeled sentences as [[a]]..[[d]]. Source directives such as 'Questions 26-27 refer to…' are stripped."
+    },
+    "review": { "$ref": "common.schema.json#/$defs/contentReview" }
+  }
+}

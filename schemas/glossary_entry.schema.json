@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://teps.local/schemas/glossary_entry.schema.json",
+  "title": "Glossary entry",
+  "description": "Interchange/export shape of one Glossary term: one or more senses (each with its own part of speech and Korean meaning), user notes, linked questions, and multiple examples. Stored relationally in learner.sqlite (+ terms/links in content.sqlite).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "kind", "term_id", "term", "senses", "linked_question_ids", "examples"],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "kind": { "const": "glossary_entry" },
+    "synthetic": { "type": "boolean" },
+    "term_id": { "$ref": "common.schema.json#/$defs/termId" },
+    "term": { "type": "string", "minLength": 1 },
+    "notes": { "type": "string", "description": "User notes about the term as a whole." },
+    "senses": {
+      "type": "array",
+      "description": "May be empty until the user fills in a meaning. Multiple senses allowed (e.g. same term as noun and verb).",
+      "items": { "$ref": "#/$defs/sense" }
+    },
+    "linked_question_ids": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "common.schema.json#/$defs/questionId" }
+    },
+    "examples": { "type": "array", "items": { "$ref": "#/$defs/example" } }
+  },
+  "$defs": {
+    "sense": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sense_id", "pos", "korean_meaning"],
+      "properties": {
+        "sense_id": { "type": "string", "pattern": "^gse_[0-9A-HJKMNP-TV-Z]{26}$" },
+        "pos": { "enum": ["noun", "verb", "adjective", "adverb", "preposition", "conjunction", "phrasal_verb", "idiom", "collocation", "other"] },
+        "korean_meaning": { "type": "string", "minLength": 1 },
+        "notes": { "type": "string" }
+      }
+    },
+    "example": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["example_id", "text", "source_type", "created_at"],
+      "properties": {
+        "example_id": { "type": "string", "pattern": "^gex_[0-9A-HJKMNP-TV-Z]{26}$" },
+        "sense_id": { "type": "string", "pattern": "^gse_[0-9A-HJKMNP-TV-Z]{26}$", "description": "Optional link to a specific sense of this term." },
+        "text": { "type": "string", "minLength": 1 },
+        "source_type": {
+          "enum": ["original", "generated"],
+          "description": "original = sentence taken from a source question (copyright-derived; never leaves the data directory). generated = AI-generated."
+        },
+        "source_question_id": { "$ref": "common.schema.json#/$defs/questionId" },
+        "source_session_id": { "$ref": "common.schema.json#/$defs/sessionId" },
+        "created_at": { "type": "string", "format": "date-time" },
+        "generation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["model", "prompt_version"],
+          "properties": { "model": { "type": "string" }, "prompt_version": { "type": "string" } }
+        },
+        "review_status": {
+          "enum": ["pending", "approved", "rejected"],
+          "description": "Generated examples are shown only when approved."
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "source_type": { "const": "original" } } },
+          "then": {
+            "required": ["source_question_id"],
+            "not": { "anyOf": [{ "required": ["generation"] }, { "required": ["review_status"] }] }
+          }
+        },
+        {
+          "if": { "properties": { "source_type": { "const": "generated" } } },
+          "then": { "required": ["generation", "review_status"] }
+        }
+      ]
+    }
+  }
+}

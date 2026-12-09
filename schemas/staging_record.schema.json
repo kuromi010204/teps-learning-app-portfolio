@@ -1,0 +1,402 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://teps.local/schemas/staging_record.schema.json",
+  "title": "Staging record 2.2 (private ingestion only)",
+  "description": "S4 spec rev5.2 section 6. Wraps one content record (or a draft, withdrawal or retirement) with private source metadata. Exists only in TEPS_DATA/ingest. 2.1 is frozen as staging_record.2.1.schema.json; contracts.validate selects the schema by schema_version. Content items are validated by contracts.validate against their content schema (with `answer` not required when ingest.answer_state = pending), not by $ref here.",
+  "type": "object",
+  "required": ["schema_version", "record_type"],
+  "properties": {
+    "schema_version": { "const": "2.2" },
+    "synthetic": { "type": "boolean" },
+    "record_type": { "enum": ["reading_passage", "reading_question", "vocabulary_question", "draft", "withdrawal", "retirement"] }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "record_type": { "enum": ["reading_passage", "reading_question", "vocabulary_question", "draft"] } } },
+      "then": {
+        "additionalProperties": false,
+        "required": ["schema_version", "record_type", "item", "ingest"],
+        "properties": {
+          "schema_version": true, "synthetic": true, "record_type": true,
+          "item": { "type": "object" },
+          "ingest": { "$ref": "#/$defs/ingest" }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "record_type": { "enum": ["reading_question", "vocabulary_question"] } } },
+      "then": { "properties": { "ingest": { "required": ["answer_state"], "not": { "required": ["draft_reasons"] } } } }
+    },
+    {
+      "if": { "properties": { "record_type": { "const": "reading_passage" } } },
+      "then": { "properties": { "ingest": { "not": { "anyOf": [ { "required": ["answer_state"] }, { "required": ["answer_entry"] }, { "required": ["draft_reasons"] } ] } } } }
+    },
+    {
+      "if": { "properties": { "record_type": { "const": "reading_question" } } },
+      "then": { "properties": { "ingest": { "not": { "required": ["answer_entry"] } } } }
+    },
+    {
+      "if": { "properties": { "record_type": { "const": "vocabulary_question" } } },
+      "then": {
+        "properties": { "ingest": {
+          "if": { "required": ["answer_entry"] },
+          "then": { "properties": { "answer_state": { "const": "pending" } } }
+        } }
+      }
+    },
+    {
+      "if": { "properties": { "record_type": { "const": "draft" } } },
+      "then": {
+        "properties": {
+          "item": { "$ref": "draft_item.schema.json" },
+          "ingest": {
+            "required": ["draft_reasons", "region_bbox"],
+            "not": { "anyOf": [ { "required": ["answer_state"] }, { "required": ["answer_entry"] } ] },
+            "properties": {
+              "item_key": { "pattern": "^k2\\|dr\\|" },
+              "checks": { "contains": { "properties": { "result": { "const": "fail" } }, "required": ["result"] } },
+              "requires_human_review": { "const": true }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "record_type": { "enum": ["withdrawal", "retirement"] } } },
+      "then": {
+        "additionalProperties": false,
+        "required": ["schema_version", "record_type", "target", "reason", "decision", "created_at"],
+        "properties": {
+          "schema_version": true, "synthetic": true, "record_type": true,
+          "target": {
+            "type": "object", "additionalProperties": false,
+            "required": ["kind", "id", "db_content_hash"],
+            "properties": {
+              "kind": { "enum": ["question", "passage"] },
+              "id": { "type": "string", "pattern": "^(rdq|vcq|rdp)_[0-9A-HJKMNP-TV-Z]{26}$" },
+              "db_content_hash": { "$ref": "#/$defs/sha256" }
+            }
+          },
+          "scope": { "enum": ["content", "answer"] },
+          "reason": {
+            "type": "object", "additionalProperties": false,
+            "required": ["code"],
+            "properties": {
+              "code": { "enum": ["approval_invalidated", "reconciliation", "label_change", "passage_change", "other"] },
+              "detail": { "type": "string" },
+              "caused_by": { "$ref": "#/$defs/decisionId" }
+            }
+          },
+          "decision": { "$ref": "#/$defs/decisionId" },
+          "created_at": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "record_type": { "const": "withdrawal" } } },
+      "then": { "required": ["scope"] }
+    },
+    {
+      "if": { "properties": { "record_type": { "const": "retirement" } } },
+      "then": { "not": { "required": ["scope"] } }
+    }
+  ],
+  "$defs": {
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "decisionId": { "type": "string", "pattern": "^dec_[0-9A-HJKMNP-TV-Z]{26}$" },
+    "correctionId": { "type": "string", "pattern": "^cor_[0-9A-HJKMNP-TV-Z]{26}$" },
+    "wordId": { "type": "string", "pattern": "^w[0-9]{6,}$" },
+    "bbox": { "type": "array", "items": { "type": "number" }, "minItems": 4, "maxItems": 4 },
+    "range": {
+      "type": "array", "items": { "type": "integer", "minimum": 0 }, "minItems": 2, "maxItems": 2,
+      "description": "[start, end), character offsets"
+    },
+    "check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["check_id", "category", "result"],
+      "properties": {
+        "check_id": { "type": "string", "pattern": "^[A-Z]{1,2}[0-9]{1,2}$" },
+        "category": {
+          "enum": ["boundary", "passage_link", "options", "negation", "blank", "answer_mapping", "text_fidelity", "numbering_leak",
+                   "reading_order", "ocr_confidence", "critical_token", "structure", "language", "numbering_expectation"]
+        },
+        "result": { "enum": ["pass", "warn", "fail"] },
+        "detail": { "type": "string" }
+      }
+    },
+    "wordsRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["words_file", "words_file_sha256", "page_text_sha256", "ocr_config_hash", "words_producer"],
+      "properties": {
+        "words_file": { "type": "string", "minLength": 1 },
+        "words_file_sha256": { "$ref": "#/$defs/sha256" },
+        "page_text_sha256": { "$ref": "#/$defs/sha256" },
+        "ocr_config_hash": { "type": "string", "minLength": 1 },
+        "words_producer": { "type": "string", "minLength": 1 }
+      }
+    },
+    "span": {
+      "oneOf": [
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["span", "src", "word", "chars", "words_file"],
+          "properties": {
+            "span": { "$ref": "#/$defs/range" }, "src": { "const": "word" },
+            "word": { "$ref": "#/$defs/wordId" }, "chars": { "$ref": "#/$defs/range" },
+            "words_file": { "type": "integer", "minimum": 0, "description": "index into ingest.words_ref" }
+          }
+        },
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["span", "src", "generated_by"],
+          "properties": {
+            "span": { "$ref": "#/$defs/range" }, "src": { "const": "generated" },
+            "generated_by": { "enum": ["word_space", "line_join", "paragraph_break", "blank_marker", "sentence_label"] },
+            "between": { "type": "array", "items": { "$ref": "#/$defs/wordId" }, "minItems": 2, "maxItems": 2 },
+            "evidence": { "type": "object" }
+          }
+        },
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["span", "src", "rule", "words"],
+          "properties": {
+            "span": { "$ref": "#/$defs/range" }, "src": { "const": "combined" },
+            "rule": { "type": "string", "minLength": 1 },
+            "words": { "type": "array", "items": { "$ref": "#/$defs/wordId" }, "minItems": 2 }
+          }
+        },
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["span", "src", "correction", "words"],
+          "properties": {
+            "span": { "$ref": "#/$defs/range" }, "src": { "const": "correction" },
+            "correction": { "$ref": "#/$defs/correctionId" },
+            "words": { "type": "array", "items": { "$ref": "#/$defs/wordId" } }
+          }
+        }
+      ]
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status"],
+      "properties": {
+        "status": { "enum": ["complete", "partial", "not_available"] },
+        "fields": {
+          "type": "object",
+          "additionalProperties": { "type": "array", "items": { "$ref": "#/$defs/span" } }
+        },
+        "excluded": {
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["reason"],
+            "properties": {
+              "word": { "$ref": "#/$defs/wordId" },
+              "words": { "type": "array", "items": { "$ref": "#/$defs/wordId" }, "minItems": 1 },
+              "chars": { "$ref": "#/$defs/range" },
+              "reason": { "enum": ["anchor", "directive", "korean", "decoration", "page_info", "label_token", "underscore_token"] }
+            },
+            "oneOf": [ { "required": ["word"], "not": { "required": ["words"] } },
+                       { "required": ["words"], "not": { "anyOf": [ { "required": ["word"] }, { "required": ["chars"] } ] } } ]
+          }
+        }
+      },
+      "if": { "properties": { "status": { "enum": ["complete", "partial"] } } },
+      "then": { "required": ["status", "fields", "excluded"] },
+      "else": { "not": { "anyOf": [ { "required": ["fields"] }, { "required": ["excluded"] } ] } }
+    },
+    "criticalToken": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["class", "text", "word_ids", "conf", "bbox"],
+      "properties": {
+        "class": { "type": "string", "pattern": "^[a-z_]+$", "description": "token class (spec section 11); the class list is fixed in ST-5" },
+        "text": { "type": "string" },
+        "field": { "type": "string" },
+        "word_ids": { "type": "array", "items": { "$ref": "#/$defs/wordId" } },
+        "conf": { "type": "number", "minimum": 0, "maximum": 100 },
+        "bbox": { "$ref": "#/$defs/bbox" }
+      }
+    },
+    "correction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "field", "field_sha256", "span", "original", "proposed", "basis", "trace", "critical_tokens_touched",
+                   "status", "decided_by", "decided_at", "decision", "created_at", "s4_version"],
+      "properties": {
+        "id": { "$ref": "#/$defs/correctionId" },
+        "field": { "type": "string", "minLength": 1 },
+        "field_sha256": { "$ref": "#/$defs/sha256" },
+        "span": { "$ref": "#/$defs/range" },
+        "original": { "type": "string" },
+        "proposed": { "type": "string" },
+        "basis": {
+          "type": "object", "additionalProperties": false,
+          "required": ["kind", "rule", "evidence"],
+          "properties": {
+            "kind": { "enum": ["hyphenation", "label", "ocr_confusion", "cosmetic_char"] },
+            "rule": { "type": "string", "minLength": 1 },
+            "evidence": { "type": "string" }
+          }
+        },
+        "trace": {
+          "type": "object", "additionalProperties": false,
+          "required": ["word_ids", "page", "bbox", "words_file_sha256", "config_hash"],
+          "properties": {
+            "word_ids": { "type": "array", "items": { "$ref": "#/$defs/wordId" } },
+            "page": { "type": "integer", "minimum": 1 },
+            "bbox": { "$ref": "#/$defs/bbox" },
+            "words_file_sha256": { "$ref": "#/$defs/sha256" },
+            "config_hash": { "type": "string", "minLength": 1 }
+          }
+        },
+        "critical_tokens_touched": { "type": "array" },
+        "status": { "enum": ["proposed", "accepted", "rejected"] },
+        "decided_by": { "oneOf": [ { "const": "user" }, { "type": "null" } ] },
+        "decided_at": { "oneOf": [ { "type": "string", "minLength": 1 }, { "type": "null" } ] },
+        "decision": { "oneOf": [ { "$ref": "#/$defs/decisionId" }, { "type": "null" } ] },
+        "created_at": { "type": "string", "minLength": 1 },
+        "s4_version": { "type": "string", "minLength": 1 }
+      },
+      "if": { "properties": { "status": { "const": "proposed" } } },
+      "then": { "properties": { "decided_by": { "type": "null" }, "decided_at": { "type": "null" }, "decision": { "type": "null" } } },
+      "else": { "properties": { "decided_by": { "const": "user" }, "decided_at": { "type": "string" }, "decision": { "$ref": "#/$defs/decisionId" } } }
+    },
+    "languageSegment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["line_key", "lang", "word_ids", "basis"],
+      "properties": {
+        "line_key": { "type": "string", "minLength": 1 },
+        "lang": { "enum": ["ko", "mixed", "en"] },
+        "word_ids": { "type": "array", "items": { "$ref": "#/$defs/wordId" } },
+        "basis": { "enum": ["aux_kor_overlap", "unverified"] }
+      }
+    },
+    "approval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "at", "by", "decision"],
+      "properties": {
+        "status": { "type": "string" },
+        "content_sha256": { "$ref": "#/$defs/sha256" },
+        "answer_sha256": { "$ref": "#/$defs/sha256" },
+        "at": { "type": "string", "minLength": 1 },
+        "by": { "const": "user" },
+        "decision": { "$ref": "#/$defs/decisionId" }
+      }
+    },
+    "approvals": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "content": {
+          "allOf": [ { "$ref": "#/$defs/approval" } ],
+          "required": ["content_sha256"],
+          "not": { "required": ["answer_sha256"] },
+          "properties": { "status": { "enum": ["approved", "rejected"] } }
+        },
+        "answer": {
+          "allOf": [ { "$ref": "#/$defs/approval" } ],
+          "required": ["answer_sha256"],
+          "not": { "required": ["content_sha256"] },
+          "properties": { "status": { "enum": ["verified", "rejected"] } }
+        }
+      }
+    },
+    "draftReason": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code"],
+      "properties": {
+        "code": { "enum": ["missing_anchor_split", "option_count", "label_unresolved", "blank_count", "duplicate_key", "numbering_gap",
+                           "passage_link", "language", "parse_failure", "option_identity", "identity_review"] },
+        "detail": { "type": "string" },
+        "inferred": {
+          "oneOf": [
+            { "type": "null" },
+            { "type": "object", "additionalProperties": false, "required": ["number"], "properties": { "number": { "type": "integer", "minimum": 1 } } }
+          ]
+        }
+      }
+    },
+    "answerEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["option_label", "option_id", "entered_at", "confirmed_at", "decision"],
+      "properties": {
+        "option_label": { "enum": ["a", "b", "c", "d"] },
+        "option_id": { "type": "string", "pattern": "^opt_[0-9A-HJKMNP-TV-Z]{26}$" },
+        "entered_at": { "type": "string", "minLength": 1 },
+        "confirmed_at": { "oneOf": [ { "type": "string", "minLength": 1 }, { "type": "null" } ] },
+        "decision": { "oneOf": [ { "$ref": "#/$defs/decisionId" }, { "type": "null" } ] }
+      }
+    },
+    "ingest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source_sha256", "source_pages", "pipeline_version", "checks", "requires_human_review",
+                   "item_key", "words_ref", "approvals", "provenance", "critical_tokens", "corrections", "language_segments"],
+      "properties": {
+        "source_sha256": { "$ref": "#/$defs/sha256" },
+        "source_pages": { "type": "array", "minItems": 1, "items": { "type": "integer", "minimum": 1 } },
+        "source_number": { "type": "integer", "minimum": 1, "description": "Original printed number. QA only." },
+        "source_question_range": {
+          "type": "array", "items": { "type": "integer" }, "minItems": 2, "maxItems": 2,
+          "description": "For passages: printed range from a directive like 'Questions 26-27'."
+        },
+        "region_bbox": { "$ref": "#/$defs/bbox" },
+        "pipeline_version": { "type": "string" },
+        "engines": { "type": "array", "items": { "type": "string" } },
+        "checks": { "type": "array", "items": { "$ref": "#/$defs/check" } },
+        "discrepancies": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["field", "reading_a", "reading_b", "risk"],
+            "properties": {
+              "field": { "type": "string" },
+              "reading_a": { "type": "string" },
+              "reading_b": { "type": "string" },
+              "risk": { "enum": ["cosmetic", "meaning_risk"] },
+              "reason": { "type": "string" },
+              "resolution": { "type": "string" }
+            }
+          }
+        },
+        "requires_human_review": { "type": "boolean" },
+        "item_key": {
+          "type": "string",
+          "pattern": "^(k2\\|(vq|rq|rp|dr)\\|src_[a-z0-9][a-z0-9_]*\\|[^\\s]+|legacy:(rdp|rdq|vcq)_[0-9A-HJKMNP-TV-Z]{26})$",
+          "description": "section 4.2; the exact locator grammar is checked by pipeline.s4_registry.parse_item_key"
+        },
+        "words_ref": { "type": "array", "items": { "$ref": "#/$defs/wordsRef" } },
+        "s4_version": { "type": "string", "minLength": 1 },
+        "provenance": { "$ref": "#/$defs/provenance" },
+        "critical_tokens": { "type": "array", "items": { "$ref": "#/$defs/criticalToken" } },
+        "corrections": { "type": "array", "items": { "$ref": "#/$defs/correction" } },
+        "language_segments": { "type": "array", "items": { "$ref": "#/$defs/languageSegment" } },
+        "approvals": { "$ref": "#/$defs/approvals" },
+        "answer_state": { "enum": ["pending", "present"] },
+        "answer_entry": { "$ref": "#/$defs/answerEntry" },
+        "draft_reasons": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/draftReason" } }
+      },
+      "allOf": [
+        {
+          "if": {
+            "anyOf": [
+              { "required": ["checks"], "properties": { "checks": { "contains": { "properties": { "result": { "enum": ["warn", "fail"] } } } } } },
+              { "required": ["discrepancies"], "properties": { "discrepancies": { "contains": { "properties": { "risk": { "const": "meaning_risk" } } } } } }
+            ],
+            "$comment": "2.1 lacks the two `required`, so a record without `discrepancies` always needed requires_human_review = true (ST-2 report R-2)"
+          },
+          "then": { "properties": { "requires_human_review": { "const": true } } }
+        }
+      ]
+    }
+  }
+}

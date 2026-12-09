@@ -1,0 +1,161 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://teps.local/schemas/common.schema.json",
+  "title": "Shared definitions for TEPS content schemas",
+  "description": "Content records carry NO source metadata (no PDF numbering, pages, or file hashes). That lives only in the staging envelope (staging_record.schema.json) inside the private ingest workspace.",
+  "$defs": {
+    "randomId": {
+      "type": "string",
+      "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$",
+      "description": "26 random Crockford-base32 chars. Generated randomly (not ULID/time-ordered) so IDs never reveal source order."
+    },
+    "passageId": { "type": "string", "pattern": "^rdp_[0-9A-HJKMNP-TV-Z]{26}$" },
+    "questionId": { "type": "string", "pattern": "^(rdq|vcq)_[0-9A-HJKMNP-TV-Z]{26}$" },
+    "sessionId": { "type": "string", "pattern": "^ses_[0-9A-HJKMNP-TV-Z]{26}$" },
+    "termId": { "type": "string", "pattern": "^gls_[0-9A-HJKMNP-TV-Z]{26}$" },
+    "optionId": {
+      "type": "string",
+      "pattern": "^opt_[0-9A-HJKMNP-TV-Z]{26}$",
+      "description": "Stable option ID. Scoring compares option IDs, not display letters."
+    },
+    "option": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["option_id", "label", "text"],
+      "properties": {
+        "option_id": { "$ref": "#/$defs/optionId" },
+        "label": { "enum": ["a", "b", "c", "d"], "description": "Letter as printed (part of the question, not source numbering)." },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "not": { "pattern": "\\[\\[BLANK\\]\\]" },
+          "description": "Options never contain the blank marker."
+        }
+      }
+    },
+    "options": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": { "$ref": "#/$defs/option" }
+    },
+    "aiJudgement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["role", "status", "model", "prompt_version", "attempted_at"],
+      "description": "One AI call's outcome. 'failed' is an explicit, recorded terminal state (API error, schema failure after retry, budget refusal).",
+      "properties": {
+        "role": { "enum": ["proposer", "independent_check"] },
+        "status": { "enum": ["completed", "failed"] },
+        "model": { "type": "string", "minLength": 1 },
+        "prompt_version": { "type": "string", "minLength": 1 },
+        "attempted_at": { "type": "string", "format": "date-time" },
+        "option_id": {
+          "oneOf": [{ "$ref": "#/$defs/optionId" }, { "type": "null" }],
+          "description": "null = model judged the item ambiguous"
+        },
+        "confidence": { "enum": ["low", "medium", "high"] },
+        "rationale": { "type": "string", "maxLength": 1200 },
+        "failure_reason": { "type": "string", "minLength": 1 }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "status": { "const": "completed" } } },
+          "then": { "required": ["option_id", "confidence"], "not": { "required": ["failure_reason"] } }
+        },
+        {
+          "if": { "properties": { "status": { "const": "failed" } } },
+          "then": {
+            "required": ["failure_reason"],
+            "not": { "anyOf": [{ "required": ["option_id"] }, { "required": ["confidence"] }] }
+          }
+        }
+      ]
+    },
+    "aiAssessment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["proposer", "independent_check", "agreement"],
+      "description": "Complete record of BOTH AI calls (each completed or explicitly failed). Evidence for the user; agreement is never verification.",
+      "properties": {
+        "proposer": {
+          "allOf": [{ "$ref": "#/$defs/aiJudgement" }, { "properties": { "role": { "const": "proposer" } } }]
+        },
+        "independent_check": {
+          "allOf": [{ "$ref": "#/$defs/aiJudgement" }, { "properties": { "role": { "const": "independent_check" } } }]
+        },
+        "agreement": { "enum": ["agree", "disagree", "ambiguous", "proposer_failed", "check_failed", "both_failed"] }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "proposer": { "properties": { "status": { "const": "completed" } } }, "independent_check": { "properties": { "status": { "const": "completed" } } } } },
+          "then": { "properties": { "agreement": { "enum": ["agree", "disagree", "ambiguous"] } } }
+        },
+        {
+          "if": { "properties": { "proposer": { "properties": { "status": { "const": "failed" } } }, "independent_check": { "properties": { "status": { "const": "completed" } } } } },
+          "then": { "properties": { "agreement": { "const": "proposer_failed" } } }
+        },
+        {
+          "if": { "properties": { "proposer": { "properties": { "status": { "const": "completed" } } }, "independent_check": { "properties": { "status": { "const": "failed" } } } } },
+          "then": { "properties": { "agreement": { "const": "check_failed" } } }
+        },
+        {
+          "if": { "properties": { "proposer": { "properties": { "status": { "const": "failed" } } }, "independent_check": { "properties": { "status": { "const": "failed" } } } } },
+          "then": { "properties": { "agreement": { "const": "both_failed" } } }
+        }
+      ]
+    },
+    "verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["method", "verified_by", "verified_at"],
+      "properties": {
+        "method": {
+          "enum": ["answer_key_confirmed", "user_approved"],
+          "description": "answer_key_confirmed: user compared the parsed key with the key page. user_approved: user approved/chose the answer after reviewing AI evidence."
+        },
+        "verified_by": { "const": "user" },
+        "verified_at": { "type": "string", "format": "date-time" }
+      }
+    },
+    "answer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "origin", "option_id"],
+      "description": "Answer verification is independent of content (transcription) review. Only status=verified is eligible for scoring, and only together with an approved content review.",
+      "properties": {
+        "option_id": { "oneOf": [{ "$ref": "#/$defs/optionId" }, { "type": "null" }] },
+        "status": { "enum": ["proposed", "review_required", "verified", "rejected"] },
+        "origin": { "enum": ["answer_key", "ai_proposal", "user"] },
+        "proposal": {
+          "allOf": [{ "$ref": "#/$defs/aiJudgement" }, { "properties": { "role": { "const": "proposer" } } }],
+          "description": "Proposer result while the independent check has not yet finished (status=proposed only)."
+        },
+        "ai_assessment": { "$ref": "#/$defs/aiAssessment" },
+        "verification": { "$ref": "#/$defs/verification" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "status": { "const": "verified" } } },
+          "then": { "required": ["verification"], "properties": { "option_id": { "$ref": "#/$defs/optionId" } } },
+          "else": { "not": { "required": ["verification"] } }
+        },
+        {
+          "if": { "properties": { "status": { "const": "proposed" } } },
+          "then": { "required": ["proposal"], "not": { "required": ["ai_assessment"] } },
+          "else": { "not": { "required": ["proposal"] } }
+        }
+      ]
+    },
+    "contentReview": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status"],
+      "description": "Approval of the OCR transcription (text). Separate from answer verification.",
+      "properties": {
+        "status": { "enum": ["needs_review", "approved", "rejected"] },
+        "reviewed_at": { "type": "string", "format": "date-time" }
+      }
+    }
+  }
+}

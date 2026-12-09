@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TEPS 정답 검토</title>
+<style>
+  :root { --fg:#1d1d1f; --muted:#5f6368; --bg:#fff; --line:#d9d9de; --ok:#1e7d32; --warn:#9a6700; --bad:#b3261e; --chip:#f2f2f5; --cand:#fff4d6; }
+  @media (prefers-color-scheme: dark) { :root { --fg:#ececf1; --muted:#a3a3ad; --bg:#17171a; --line:#36363d; --ok:#6fcf7a; --warn:#e8b54a; --bad:#ff8a80; --chip:#26262b; --cand:#3a3020; } }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.6 system-ui, "Malgun Gothic", sans-serif; }
+  main { max-width:860px; margin:0 auto; padding:20px 16px 48px; }
+  header { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:8px; }
+  h1 { font-size:20px; margin:0; }
+  .progress { color:var(--muted); font-size:14px; }
+  .counts { margin:8px 0 0; font-size:14px; color:var(--muted); }
+  .passage { margin:16px 0; padding:14px 16px; border:1px solid var(--line); border-radius:8px; white-space:pre-wrap; }
+  .stem { font-weight:600; margin:12px 0; white-space:pre-wrap; }
+  .opts { display:grid; gap:8px; list-style:none; padding:0; margin:0; }
+  .opt { display:flex; gap:10px; padding:10px 12px; border:1px solid var(--line); border-radius:8px; }
+  .opt.cand { background:var(--cand); border-color:var(--warn); }
+  .opt .label { font-weight:600; min-width:2.2em; }
+  .opt .text { white-space:pre-wrap; }
+  .status { margin-top:14px; padding:10px 12px; border:1px solid var(--line); border-left:6px solid var(--warn); border-radius:8px; font-size:14px; }
+  .status.verified { border-left-color:var(--ok); }
+  .confirm { margin-top:12px; padding:12px; border:2px solid var(--warn); border-radius:8px; }
+  .bar { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+  button { font:inherit; padding:7px 16px; border-radius:6px; border:1px solid var(--line); background:var(--chip); color:var(--fg); cursor:pointer; }
+  button:disabled { opacity:.5; cursor:default; }
+  button.primary { border-color:var(--warn); font-weight:600; }
+  .msg { margin-top:10px; min-height:1.6em; font-weight:600; }
+  .msg.ok { color:var(--ok); } .msg.bad { color:var(--bad); }
+  .error { color:var(--bad); }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>TEPS 정답 검토</h1>
+    <span class="progress" id="progress">불러오는 중…</span>
+  </header>
+  <p class="counts" id="counts"></p>
+  <p class="error" id="error" hidden></p>
+  <section id="question" hidden>
+    <div class="passage" id="passage"></div>
+    <div class="stem" id="stem"></div>
+    <ul class="opts" id="options"></ul>
+    <div class="status" id="status"></div>
+    <div class="bar">
+      <button type="button" id="prev">이전</button>
+      <button type="button" id="approve" class="primary">이 정답 승인…</button>
+      <button type="button" id="next">다음</button>
+      <button type="button" id="nextOpen">다음 미검증 문항</button>
+    </div>
+    <div class="confirm" id="confirm" hidden>
+      <p id="confirmText"></p>
+      <div class="bar">
+        <button type="button" id="confirmYes" class="primary">검증 기록</button>
+        <button type="button" id="confirmNo">취소</button>
+      </div>
+    </div>
+    <div class="msg" id="msg" aria-live="polite"></div>
+  </section>
+</main>
+<script src="/review/app.js"></script>
+</body>
+</html>

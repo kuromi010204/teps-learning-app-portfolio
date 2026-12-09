@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TEPS 단어장</title>
+<style>
+  /* B25: the same light theme as the practice page (frontend/practice/index.html). */
+  :root { color-scheme:light; --fg:#1f2328; --muted:#4f5661; --bg:#f6f4ee; --card:#ffffff; --line:#d5d1c6;
+    --strong:#b9b3a5; --ok:#17703a; --warn:#8a5300; --bad:#b42318; --chip:#eeebe3; --sel:#e2ebfa; --accent:#1d5fbf;
+    --accent-fg:#ffffff; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.65 system-ui, "Malgun Gothic", sans-serif; }
+  main { max-width:860px; margin:0 auto; padding:20px 16px 48px; }
+  header { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:8px; }
+  h1 { font-size:21px; margin:0; }
+  .muted { color:var(--muted); font-size:14px; } .error { color:var(--bad); }
+  .bar { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; align-items:center; }
+  input, select, textarea, button { font:inherit; padding:5px 9px; border:1px solid var(--strong); border-radius:8px; background:var(--card); color:var(--fg); }
+  button { cursor:pointer; } button:hover { background:var(--chip); }
+  .entry { padding:12px 14px; background:var(--card); border:1px solid var(--line); border-radius:10px; margin:8px 0; display:grid; gap:6px; }
+  .entry .word { font-weight:700; font-size:17px; }
+  .entry textarea { width:100%; box-sizing:border-box; min-height:3em; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .badge { display:inline-block; padding:1px 8px; border-radius:10px; background:var(--chip); font-size:12px; font-weight:600; }
+  a { color:var(--accent); }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>TEPS 단어장</h1>
+    <span><a href="/practice?mode=provisional">연습 화면</a> · <a href="/records">풀이 기록</a></span>
+  </header>
+  <p class="muted">내가 저장한 단어와 내가 쓴 메모만 있습니다. 뜻·품사·예문은 자동으로 만들지 않고, 문항 문장은 저장하지 않습니다.</p>
+  <p class="error" id="error" hidden></p>
+  <div class="bar">
+    <input id="q" type="search" maxlength="100" placeholder="단어·메모 검색" aria-label="검색">
+    <select id="filter" aria-label="학습 상태">
+      <option value="">전체</option><option value="new">미학습</option><option value="learning">학습 중</option><option value="known">익힘</option>
+    </select>
+    <span class="muted" id="counts"></span>
+  </div>
+  <div id="list"></div>
+</main>
+<script src="/vocabulary/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://teps.local/schemas/reading_question.schema.json",
+  "title": "Reading question",
+  "description": "Atomic unit of random selection and attempt tracking. References its passage by ID.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "kind", "question_id", "passage_id", "question_type", "stem", "options", "answer", "review"],
+  "properties": {
+    "schema_version": { "const": "2.1" },
+    "kind": { "const": "reading_question" },
+    "synthetic": { "type": "boolean" },
+    "question_id": { "type": "string", "pattern": "^rdq_[0-9A-HJKMNP-TV-Z]{26}$" },
+    "passage_id": { "$ref": "common.schema.json#/$defs/passageId" },
+    "question_type": {
+      "enum": ["blank_content", "blank_connector", "irrelevant_sentence", "main_idea", "detail", "inference", "other"]
+    },
+    "stem_polarity": {
+      "enum": ["positive", "negative"],
+      "description": "negative = stem asks for NOT/EXCEPT/LEAST/FALSE. Set by the negation check, confirmed in review."
+    },
+    "stem": { "type": "string", "description": "May be empty for pure blank-completion items with no printed prompt." },
+    "options": { "$ref": "common.schema.json#/$defs/options" },
+    "answer": {
+      "allOf": [
+        { "$ref": "common.schema.json#/$defs/answer" },
+        {
+          "properties": {
+            "origin": { "enum": ["answer_key", "user"] },
+            "status": { "enum": ["review_required", "verified", "rejected"] }
+          },
+          "not": { "anyOf": [{ "required": ["proposal"] }, { "required": ["ai_assessment"] }] },
+          "description": "Reading answers come from the PDF answer key (origin=user only for a human correction). No AI answer proposals for reading."
+        }
+      ]
+    },
+    "review": { "$ref": "common.schema.json#/$defs/contentReview" }
+  }
+}

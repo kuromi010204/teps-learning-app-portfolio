@@ -1,0 +1,4 @@
+{
+  "phase": "bootstrap",
+  "_comment": "bootstrap = no ingestion yet; fingerprints optional. Switch to operational (reviewed commit) when M1 ingestion starts; from then on a missing fingerprint file blocks commits and pushes. Ingestion detected in the data dir also makes fingerprints mandatory, regardless of phase."
+}

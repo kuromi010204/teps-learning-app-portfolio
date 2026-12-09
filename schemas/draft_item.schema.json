@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://teps.local/schemas/draft_item.schema.json",
+  "title": "Draft item (S4 staging 2.2 only)",
+  "description": "S4 spec rev5.2 section 6.4. A candidate that could not become a valid content record. Drafts validate only against this schema (objects and strings), never against a content schema; the importer rejects every draft. Promotion produces a normal record via the ID registry.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["draft_kind", "fields", "text"],
+  "properties": {
+    "draft_kind": { "enum": ["vocabulary_question", "reading_question", "reading_passage", "unparsed_region"] },
+    "fields": { "type": "object", "description": "partial fields, as far as they were recognised" },
+    "text": { "type": "string", "description": "derived text in reading order" }
+  }
+}

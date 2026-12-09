@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://teps.local/schemas/attestation.schema.json",
+  "title": "User verification attestation (private ingestion only; evidence, not an approval)",
+  "description": "Staging Schema 2.3 design R-4 / decision S-08. A user's statement that answers were checked against an outside source (for the Weekly TEPS DOCX: the official answer keys). It is document-level evidence bound to exact answers through sheet_sha256; it sets no status, is no decision and is not part of any content or answer hash. The formal approval stays the per-question answer_verified decision, whose note may reference attestation_id. Immutable: attestation_id is derived from the content (contracts.attestation). Optional fields are present only when the user supplied them; nothing is filled in.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["attestation_id", "kind", "scope", "sheet_sha256", "statement", "basis", "stated_by", "stated_at"],
+  "properties": {
+    "attestation_id": { "type": "string", "pattern": "^att_[0-9a-f]{64}$" },
+    "kind": { "const": "answer_key_crosscheck" },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source_id", "source_sha256", "document_fingerprint", "normalization", "item_count"],
+      "properties": {
+        "source_id": { "type": "string", "pattern": "^src_[a-z0-9][a-z0-9_]*$" },
+        "source_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$", "description": "file bytes" },
+        "document_fingerprint": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "normalization": { "const": "docnorm/1", "description": "algorithm of document_fingerprint" },
+        "item_count": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "sheet_sha256": {
+      "type": "string", "pattern": "^[0-9a-f]{64}$",
+      "description": "contracts.attestation.sheet_sha256 of the (question_id, answer_option_id, answer_sha256) rows shown to the user"
+    },
+    "statement": { "type": "string", "pattern": "\\S", "description": "the user's own words, verbatim" },
+    "basis": { "const": "user_crosscheck_official_weekly_keys" },
+    "stated_by": { "type": "string", "pattern": "^user:[A-Za-z0-9_.-]+$" },
+    "stated_at": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,6})?(Z|[+-][0-9]{2}:[0-9]{2})$",
+      "description": "when the user made the statement in the system, not when the check was done"
+    },
+    "checked_at": { "type": "string", "pattern": "\\S", "description": "only if the user supplied it, in their words" },
+    "official_reference": { "type": "string", "pattern": "\\S", "description": "only if the user supplied it; never constructed" },
+    "supersedes": { "type": "string", "pattern": "^att_[0-9a-f]{64}$" }
+  }
+}

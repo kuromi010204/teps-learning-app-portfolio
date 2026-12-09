@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://teps.local/schemas/vocabulary_question.schema.json",
+  "title": "Vocabulary question",
+  "description": "Exactly one [[BLANK]] across the whole item (sentence or dialogue; options never contain it). No answer key exists: answers are AI-proposed, independently checked, and become scorable only after user approval.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "kind", "question_id", "question_type", "context", "options", "answer", "review"],
+  "properties": {
+    "schema_version": { "const": "2.1" },
+    "kind": { "const": "vocabulary_question" },
+    "synthetic": { "type": "boolean" },
+    "question_id": { "type": "string", "pattern": "^vcq_[0-9A-HJKMNP-TV-Z]{26}$" },
+    "question_type": { "enum": ["dialogue_blank", "sentence_blank"] },
+    "context": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["format", "turns"],
+          "properties": {
+            "format": { "const": "dialogue" },
+            "turns": {
+              "type": "array",
+              "minItems": 2,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["speaker", "text"],
+                "properties": {
+                  "speaker": { "type": "string", "pattern": "^[A-Z]$" },
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "not": { "pattern": "\\[\\[BLANK\\]\\][\\s\\S]*\\[\\[BLANK\\]\\]" }
+                  }
+                }
+              },
+              "contains": { "properties": { "text": { "pattern": "\\[\\[BLANK\\]\\]" } } },
+              "minContains": 1,
+              "maxContains": 1,
+              "description": "Exactly one turn contains a blank, and no turn contains two."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["format", "text"],
+          "properties": {
+            "format": { "const": "sentence" },
+            "text": {
+              "type": "string",
+              "pattern": "\\[\\[BLANK\\]\\]",
+              "not": { "pattern": "\\[\\[BLANK\\]\\][\\s\\S]*\\[\\[BLANK\\]\\]" },
+              "description": "Exactly one blank."
+            }
+          }
+        }
+      ]
+    },
+    "options": { "$ref": "common.schema.json#/$defs/options" },
+    "answer": {
+      "allOf": [
+        { "$ref": "common.schema.json#/$defs/answer" },
+        {
+          "properties": { "origin": { "enum": ["ai_proposal", "user"] } },
+          "allOf": [
+            {
+              "if": { "properties": { "status": { "const": "proposed" } } },
+              "then": { "properties": { "origin": { "const": "ai_proposal" } } }
+            },
+            {
+              "if": { "properties": { "status": { "enum": ["review_required", "verified", "rejected"] } } },
+              "then": { "required": ["ai_assessment"] },
+              "description": "An item enters the approval queue only with BOTH AI calls recorded (completed or failed)."
+            },
+            {
+              "if": { "properties": { "status": { "const": "verified" } } },
+              "then": { "properties": { "verification": { "properties": { "method": { "const": "user_approved" } } } } }
+            }
+          ]
+        }
+      ]
+    },
+    "glossary_term": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["term_id", "term"],
+      "description": "The word/phrase this item tests; links the question to a Glossary entry.",
+      "properties": {
+        "term_id": { "$ref": "common.schema.json#/$defs/termId" },
+        "term": { "type": "string", "minLength": 1 }
+      }
+    },
+    "review": { "$ref": "common.schema.json#/$defs/contentReview" }
+  }
+}

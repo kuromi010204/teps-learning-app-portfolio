@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://teps.local/schemas/staging_record.2.1.schema.json",
+  "title": "Staging record 2.1 (frozen; private ingestion only)",
+  "description": "Wraps one content record with temporary source metadata used for QA. Exists only in TEPS_DATA/ingest. The importer copies `item` and discards `ingest`; nothing under `ingest` may reach content.sqlite or the UI.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "record_type", "item", "ingest"],
+  "properties": {
+    "schema_version": { "const": "2.1" },
+    "synthetic": { "type": "boolean" },
+    "record_type": { "enum": ["reading_passage", "reading_question", "vocabulary_question"] },
+    "item": { "type": "object" },
+    "ingest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source_sha256", "source_pages", "pipeline_version", "checks", "requires_human_review"],
+      "properties": {
+        "source_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "source_pages": { "type": "array", "minItems": 1, "items": { "type": "integer", "minimum": 1 } },
+        "source_number": { "type": "integer", "minimum": 1, "description": "Original printed number. QA only." },
+        "source_question_range": {
+          "type": "array", "items": { "type": "integer" }, "minItems": 2, "maxItems": 2,
+          "description": "For passages: printed range from a directive like 'Questions 26-27'."
+        },
+        "region_bbox": { "type": "array", "items": { "type": "number" }, "minItems": 4, "maxItems": 4 },
+        "pipeline_version": { "type": "string" },
+        "engines": { "type": "array", "items": { "type": "string" } },
+        "checks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["check_id", "category", "result"],
+            "properties": {
+              "check_id": { "type": "string", "pattern": "^[A-Z]{1,2}[0-9]{1,2}$" },
+              "category": {
+                "enum": ["boundary", "passage_link", "options", "negation", "blank", "answer_mapping", "text_fidelity", "numbering_leak"]
+              },
+              "result": { "enum": ["pass", "warn", "fail"] },
+              "detail": { "type": "string" }
+            }
+          }
+        },
+        "discrepancies": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["field", "reading_a", "reading_b", "risk"],
+            "properties": {
+              "field": { "type": "string" },
+              "reading_a": { "type": "string" },
+              "reading_b": { "type": "string" },
+              "risk": { "enum": ["cosmetic", "meaning_risk"] },
+              "reason": { "type": "string" },
+              "resolution": { "type": "string" }
+            }
+          }
+        },
+        "requires_human_review": { "type": "boolean" }
+      },
+      "allOf": [
+        {
+          "if": {
+            "anyOf": [
+              { "properties": { "checks": { "contains": { "properties": { "result": { "enum": ["warn", "fail"] } } } } } },
+              { "properties": { "discrepancies": { "contains": { "properties": { "risk": { "const": "meaning_risk" } } } } } }
+            ]
+          },
+          "then": { "properties": { "requires_human_review": { "const": true } } }
+        }
+      ]
+    }
+  },
+  "allOf": [
+    { "if": { "properties": { "record_type": { "const": "reading_passage" } } }, "then": { "properties": { "item": { "$ref": "reading_passage.schema.json" } } } },
+    { "if": { "properties": { "record_type": { "const": "reading_question" } } }, "then": { "properties": { "item": { "$ref": "reading_question.schema.json" } } } },
+    { "if": { "properties": { "record_type": { "const": "vocabulary_question" } } }, "then": { "properties": { "item": { "$ref": "vocabulary_question.schema.json" } } } }
+  ]
+}

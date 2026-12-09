@@ -1,0 +1,631 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://teps.local/schemas/ocr_words.schema.json",
+  "title": "OCR word layer record teps-ocr-words/1 (one page, one variant)",
+  "description": "Structure and types of one word-layer record (S4 spec rev5.2 §5; ST-1 decisions ST1-D08, §2.4; Step 4c plan rev2.1). Cross-field, page-size, checkpoint and geometry checks, finiteness and strict integers are made by pipeline/ocr_words_validate.py. Frames: bbox in F2; f1 in F1; f0 in F0.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "words_producer",
+    "variant",
+    "source_sha256",
+    "page",
+    "render",
+    "ocr",
+    "page_text_sha256",
+    "layout",
+    "words"
+  ],
+  "properties": {
+    "schema": {
+      "const": "teps-ocr-words/1"
+    },
+    "words_producer": {
+      "type": "string",
+      "minLength": 1
+    },
+    "variant": {
+      "enum": [
+        "main",
+        "aux_kor"
+      ]
+    },
+    "source_sha256": {
+      "$ref": "#/$defs/hex64"
+    },
+    "page": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "render": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "renderer",
+        "dpi",
+        "colorspace",
+        "alpha",
+        "page_box",
+        "mediabox",
+        "cropbox",
+        "rotate",
+        "userunit",
+        "pdf_to_render",
+        "width_px",
+        "height_px",
+        "raster_sha256",
+        "deskew"
+      ],
+      "properties": {
+        "renderer": {
+          "type": "string"
+        },
+        "dpi": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "colorspace": {
+          "const": "gray"
+        },
+        "alpha": {
+          "const": false
+        },
+        "page_box": {
+          "const": "cropbox"
+        },
+        "mediabox": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "cropbox": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "rotate": {
+          "enum": [
+            0,
+            90,
+            180,
+            270
+          ]
+        },
+        "userunit": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "pdf_to_render": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 6,
+          "maxItems": 6
+        },
+        "width_px": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "height_px": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "raster_sha256": {
+          "$ref": "#/$defs/hex64"
+        },
+        "deskew": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "angle_deg",
+            "center",
+            "matrix",
+            "matrix_convention",
+            "interpolation",
+            "border_value",
+            "canvas"
+          ],
+          "properties": {
+            "angle_deg": {
+              "type": "number"
+            },
+            "center": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "matrix": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "matrix_convention": {
+              "const": "opencv_pixel_centre"
+            },
+            "interpolation": {
+              "const": "linear"
+            },
+            "border_value": {
+              "const": 255
+            },
+            "canvas": {
+              "const": "same_size"
+            }
+          }
+        }
+      }
+    },
+    "ocr": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pipeline_version",
+        "config_hash",
+        "engine",
+        "lang",
+        "oem",
+        "psm_page",
+        "psm_region"
+      ],
+      "properties": {
+        "pipeline_version": {
+          "type": "string"
+        },
+        "config_hash": {
+          "$ref": "#/$defs/hex64"
+        },
+        "engine": {
+          "type": "string"
+        },
+        "lang": {
+          "type": "string"
+        },
+        "oem": {
+          "type": "integer"
+        },
+        "psm_page": {
+          "type": "integer"
+        },
+        "psm_region": {
+          "type": "integer"
+        }
+      }
+    },
+    "main_config_hash": {
+      "$ref": "#/$defs/hex64"
+    },
+    "page_text_sha256": {
+      "$ref": "#/$defs/hex64"
+    },
+    "layout": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "gutter",
+        "columns",
+        "bands",
+        "regions",
+        "blank_lines",
+        "graphics",
+        "layout_flags",
+        "max_band_overlap_px",
+        "row_merges",
+        "row_merge_refusals"
+      ],
+      "properties": {
+        "gutter": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/range"
+            }
+          ]
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/range"
+          },
+          "description": "list of x-ranges [x0, x1]"
+        },
+        "bands": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "enum": [
+                  "full",
+                  "cols"
+                ]
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "minItems": 3,
+            "maxItems": 3,
+            "description": "[kind, y0, y1]: F2 y-range"
+          }
+        },
+        "regions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "idx",
+              "kind",
+              "bbox",
+              "psm",
+              "text_offset",
+              "f1",
+              "f0"
+            ],
+            "properties": {
+              "idx": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "kind": {
+                "enum": [
+                  "page",
+                  "full",
+                  "left",
+                  "right"
+                ]
+              },
+              "bbox": {
+                "$ref": "#/$defs/box"
+              },
+              "psm": {
+                "type": "integer"
+              },
+              "text_offset": {
+                "$ref": "#/$defs/text_offset"
+              },
+              "f1": {
+                "$ref": "#/$defs/f1"
+              },
+              "f0": {
+                "$ref": "#/$defs/f0"
+              }
+            }
+          }
+        },
+        "blank_lines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "bbox",
+              "f1",
+              "f0"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^bl[0-9]{3,}$"
+              },
+              "bbox": {
+                "$ref": "#/$defs/box"
+              },
+              "f1": {
+                "$ref": "#/$defs/f1"
+              },
+              "f0": {
+                "$ref": "#/$defs/f0"
+              }
+            }
+          }
+        },
+        "graphics": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "kind",
+              "bbox",
+              "f1",
+              "f0"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^gr[0-9]{3,}$"
+              },
+              "kind": {
+                "enum": [
+                  "frame",
+                  "hrule",
+                  "vrule",
+                  "block",
+                  "panel"
+                ]
+              },
+              "bbox": {
+                "$ref": "#/$defs/box"
+              },
+              "f1": {
+                "$ref": "#/$defs/f1"
+              },
+              "f0": {
+                "$ref": "#/$defs/f0"
+              }
+            }
+          }
+        },
+        "layout_flags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "max_band_overlap_px": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "row_merges": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "box",
+              "sources"
+            ],
+            "properties": {
+              "box": {
+                "$ref": "#/$defs/box"
+              },
+              "sources": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/box"
+                },
+                "description": "list of boxes [x0, y0, x1, y1]"
+              }
+            }
+          }
+        },
+        "row_merge_refusals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "reason",
+              "a",
+              "b"
+            ],
+            "properties": {
+              "reason": {
+                "type": "string"
+              },
+              "a": {
+                "$ref": "#/$defs/box"
+              },
+              "b": {
+                "$ref": "#/$defs/box"
+              }
+            }
+          }
+        }
+      }
+    },
+    "words": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "text",
+          "conf",
+          "bbox",
+          "region",
+          "block",
+          "par",
+          "line",
+          "word_in_line",
+          "line_key",
+          "text_offset",
+          "f1",
+          "f0"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^w[0-9]{6,}$"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          },
+          "conf": {
+            "anyOf": [
+              {
+                "const": -1
+              },
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              }
+            ]
+          },
+          "bbox": {
+            "$ref": "#/$defs/box"
+          },
+          "region": {
+            "type": "integer"
+          },
+          "block": {
+            "type": "integer"
+          },
+          "par": {
+            "type": "integer"
+          },
+          "line": {
+            "type": "integer"
+          },
+          "word_in_line": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "line_key": {
+            "type": "string"
+          },
+          "text_offset": {
+            "$ref": "#/$defs/text_offset"
+          },
+          "f1": {
+            "$ref": "#/$defs/f1"
+          },
+          "f0": {
+            "$ref": "#/$defs/f0"
+          }
+        }
+      }
+    }
+  },
+  "if": {
+    "required": [
+      "variant"
+    ],
+    "properties": {
+      "variant": {
+        "const": "aux_kor"
+      }
+    }
+  },
+  "then": {
+    "required": [
+      "main_config_hash"
+    ]
+  },
+  "else": {
+    "properties": {
+      "main_config_hash": {
+        "not": {},
+        "description": "main_config_hash is allowed only when variant = aux_kor (OD4-17)"
+      }
+    }
+  },
+  "$defs": {
+    "hex64": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "box": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "minItems": 4,
+      "maxItems": 4,
+      "description": "F2 box [x0, y0, x1, y1]: integer pixel-edge coordinates, half-open (ST1-D02)"
+    },
+    "range": {
+      "type": "array",
+      "items": {
+        "type": "integer"
+      },
+      "minItems": 2,
+      "maxItems": 2,
+      "description": "[a, b]: two integers (x- or y-range)"
+    },
+    "point": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "corners": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/point"
+      },
+      "minItems": 4,
+      "maxItems": 4,
+      "description": "4 corners in the fixed order TL, TR, BR, BL (OD4-12)"
+    },
+    "f1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "corners",
+        "outside_canvas"
+      ],
+      "properties": {
+        "corners": {
+          "$ref": "#/$defs/corners"
+        },
+        "outside_canvas": {
+          "type": "boolean"
+        }
+      },
+      "description": "Derived F1 geometry (pixel edges of the rendered raster); outside_canvas decided here only (OD4-1, OD4-2)"
+    },
+    "f0": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "corners"
+      ],
+      "properties": {
+        "corners": {
+          "$ref": "#/$defs/corners"
+        }
+      },
+      "description": "Derived F0 geometry (PDF user space); corners only (OD4-2)"
+    },
+    "text_offset": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      ]
+    }
+  }
+}

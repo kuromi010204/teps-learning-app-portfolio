@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+# demo folders made by tools/make_synthetic_demo.py belong outside this folder
+*.docx

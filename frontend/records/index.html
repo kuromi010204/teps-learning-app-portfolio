@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TEPS 풀이 기록</title>
+<style>
+  /* B25: the same light theme as the practice page (frontend/practice/index.html). */
+  :root { color-scheme:light; --fg:#1f2328; --muted:#4f5661; --bg:#f6f4ee; --card:#ffffff; --line:#d5d1c6;
+    --strong:#b9b3a5; --ok:#17703a; --warn:#8a5300; --bad:#b42318; --chip:#eeebe3; --sel:#e2ebfa; --accent:#1d5fbf;
+    --accent-fg:#ffffff; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.65 system-ui, "Malgun Gothic", sans-serif; }
+  main { max-width:860px; margin:0 auto; padding:20px 16px 48px; }
+  header { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:8px; }
+  h1 { font-size:21px; margin:0; } h2 { font-size:17px; margin:24px 0 8px; }
+  .muted { color:var(--muted); font-size:14px; } .error { color:var(--bad); }
+  table { width:100%; border-collapse:collapse; font-size:14px; background:var(--card); }
+  th, td { text-align:left; padding:7px 9px; border-bottom:1px solid var(--line); }
+  th { background:var(--chip); font-weight:650; }
+  button { font:inherit; padding:6px 14px; border-radius:8px; border:1px solid var(--accent); background:var(--accent); color:var(--accent-fg); cursor:pointer; }
+  button:disabled { opacity:.45; cursor:default; }
+  details summary { cursor:pointer; color:var(--accent); font-size:14px; }
+  tr.pick { cursor:pointer; } tr.pick:hover, tr.sel { background:var(--sel); }
+  .ok { color:var(--ok); } .bad { color:var(--bad); } .prov { color:var(--warn); }
+  .badge { display:inline-block; padding:1px 8px; border-radius:10px; background:var(--chip); font-size:12px; font-weight:600; margin-left:4px; }
+  .wrap { overflow-x:auto; }
+  .statbox { margin:8px 0 16px; padding:10px 14px; background:var(--card); border:1px solid var(--line); border-radius:10px; }
+  .statbox h3 { font-size:15px; margin:4px 0; } .statbox table { margin:6px 0; }
+  a { color:var(--accent); }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>TEPS 풀이 기록</h1>
+    <a href="/practice?mode=provisional">연습 화면으로</a>
+  </header>
+  <p class="muted">채점된 답만 기록됩니다.</p>
+  <details class="muted"><summary>"잠정"이란?</summary>
+    DOCX 파일의 정답 표시를 기준으로 채점한 결과입니다 (DOCX 표시 기준 · 정답 독립 검증 전). 검증된 정답이 아니어서
+    틀릴 수 있고, 검증된 정답 결과와 합치지 않습니다.</details>
+  <p class="error" id="error" hidden></p>
+  <h2>날짜·회차별 기록</h2>
+  <div class="wrap"><table id="sessions"></table></div>
+  <section id="detail" hidden>
+    <h2 id="detailTitle"></h2>
+    <div id="result" class="statbox"></div>
+    <div class="wrap"><table id="attempts"></table></div>
+  </section>
+  <h2>내가 고른 오답 이유 통계</h2>
+  <p class="muted">내가 직접 고른 유형만 셉니다. AI 후보는 고르지 않으면 세지 않습니다. 확정 진단이 아닙니다.</p>
+  <div id="stats"></div>
+  <h2>오답 노트</h2>
+  <p class="muted">가장 최근 기록이 오답인 문항입니다. 나중에 맞히면 목록에서 빠집니다.</p>
+  <div class="wrap"><table id="wrong"></table></div>
+</main>
+<script src="/records/app.js"></script>
+</body>
+</html>
